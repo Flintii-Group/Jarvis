@@ -90,6 +90,15 @@ Do not silently decide these:
 - Authentication and local permission model.
 - Packaging, installation, and update strategy.
 
+### Choices in the first version (pending owner review)
+
+- Model: Gemma 4 E2B via local Ollama (owner's tentative choice).
+- Interface: local web dashboard (owner's choice), bound to 127.0.0.1.
+- Language: Python 3.10+, standard library only; plain HTML/JS.
+- Speech: input transcribed by the model, output via local browser voices.
+- Tools: file list/read/open inside one folder, current time. No writes or deletes.
+- Memory: in-process conversation only.
+
 ## 7. First milestone
 
 Build a minimal vertical slice only after the decisions above are narrowed:

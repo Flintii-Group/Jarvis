@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jarvis</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>JARVIS</h1>
+    <span id="status">Bereit</span>
+  </header>
+  <main>
+    <section class="chat">
+      <div id="log"></div>
+      <form id="form">
+        <button type="button" id="mic">Sprechen</button>
+        <input id="input" autocomplete="off" placeholder="Nachricht an Jarvis">
+        <button>Senden</button>
+      </form>
+    </section>
+    <aside>
+      <label><input type="checkbox" id="speak" checked> Antworten vorlesen</label>
+      <button id="reset" type="button">Gespräch löschen</button>
+      <h2>Freigegebener Ordner</h2>
+      <p id="root"></p>
+      <pre id="files"></pre>
+      <h2>Aktionen</h2>
+      <ul id="actions"></ul>
+    </aside>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
