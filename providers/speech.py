@@ -1,9 +1,9 @@
 """Lokale Spracherkennung mit faster-whisper."""
 
 import importlib
+import os
 import tempfile
 import threading
-from pathlib import Path
 
 
 class SpeechError(Exception):
@@ -41,18 +41,21 @@ class FasterWhisperSTT:
 
         with self._lock:
             model = self._load_model()
+            path = None
             try:
-                with tempfile.NamedTemporaryFile(suffix=".wav") as audio_file:
+                # Erst schließen, damit faster-whisper die Datei auch unter Windows öffnen kann.
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as audio_file:
                     audio_file.write(wav)
-                    audio_file.flush()
-                    segments, _ = model.transcribe(
-                        audio_file.name,
-                        language="de",
-                        beam_size=5,
-                        vad_filter=True,
-                    )
-                    return " ".join(segment.text.strip() for segment in segments).strip()
-            except SpeechError:
-                raise
+                    path = audio_file.name
+                segments, _ = model.transcribe(
+                    path,
+                    language="de",
+                    beam_size=5,
+                    vad_filter=True,
+                )
+                return " ".join(segment.text.strip() for segment in segments).strip()
             except Exception as error:
                 raise SpeechError(f"Lokale Spracherkennung fehlgeschlagen: {error}") from error
+            finally:
+                if path and os.path.exists(path):
+                    os.unlink(path)
