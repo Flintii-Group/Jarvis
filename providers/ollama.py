@@ -3,7 +3,6 @@
 import json
 import urllib.error
 import urllib.request
-import uuid
 
 
 class ProviderError(Exception):
@@ -27,26 +26,6 @@ class OllamaProvider:
         }
         data = self._post("/api/chat", json.dumps(payload).encode(), "application/json")
         return data["message"]
-
-    def transcribe(self, wav: bytes) -> str:
-        boundary = uuid.uuid4().hex
-        parts = []
-        for name, value in (("model", self.model), ("language", "de")):
-            parts.append(
-                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
-                f"\r\n\r\n{value}\r\n".encode()
-            )
-        parts.append(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
-            'filename="audio.wav"\r\nContent-Type: audio/wav\r\n\r\n'.encode()
-        )
-        parts.append(wav + f"\r\n--{boundary}--\r\n".encode())
-        data = self._post(
-            "/v1/audio/transcriptions",
-            b"".join(parts),
-            f"multipart/form-data; boundary={boundary}",
-        )
-        return data.get("text", "").strip()
 
     def _post(self, path: str, body: bytes, content_type: str) -> dict:
         request = urllib.request.Request(
