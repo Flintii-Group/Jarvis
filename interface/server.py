@@ -8,6 +8,7 @@ from pathlib import Path
 from config.settings import load_settings
 from core.assistant import Assistant
 from providers.ollama import OllamaProvider, ProviderError
+from providers.speech import FasterWhisperSTT, SpeechError
 from tools.files import FileTools
 
 STATIC = Path(__file__).parent / "static"
@@ -19,7 +20,7 @@ PAGES = {
 MAX_BODY = 2_000_000  # reicht für 30 s WAV (16 kHz, mono, 16 Bit)
 
 
-def create_server(assistant, provider, files, port: int) -> ThreadingHTTPServer:
+def create_server(assistant, speech, files, port: int) -> ThreadingHTTPServer:
     lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -46,6 +47,8 @@ def create_server(assistant, provider, files, port: int) -> ThreadingHTTPServer:
                 self._send(200, (STATIC / name).read_bytes(), content_type)
             elif self.path == "/api/files":
                 self._json(200, {"root": str(files.root), "files": files.list_files()})
+            elif self.path == "/api/health":
+                self._json(200, {"status": "ok", "stt": "faster-whisper", "stt_model": speech.model_size})
             else:
                 self._json(404, {"error": "Nicht gefunden"})
 
@@ -61,7 +64,7 @@ def create_server(assistant, provider, files, port: int) -> ThreadingHTTPServer:
                     return
                 body = self.rfile.read(length)
                 if self.path == "/api/transcribe":
-                    self._json(200, {"text": provider.transcribe(body)})
+                    self._json(200, {"text": speech.transcribe(body)})
                 elif self.path == "/api/chat":
                     message = str(json.loads(body)["message"]).strip()
                     if not message:
@@ -75,7 +78,7 @@ def create_server(assistant, provider, files, port: int) -> ThreadingHTTPServer:
                     self._json(200, {})
                 else:
                     self._json(404, {"error": "Nicht gefunden"})
-            except ProviderError as error:
+            except (ProviderError, SpeechError) as error:
                 self._json(502, {"error": str(error)})
             except (ValueError, KeyError, TypeError):
                 self._json(400, {"error": "Ungültige Anfrage"})
@@ -89,9 +92,15 @@ def create_server(assistant, provider, files, port: int) -> ThreadingHTTPServer:
 def main() -> None:
     settings = load_settings()
     provider = OllamaProvider(settings.ollama_url, settings.model)
+    speech = FasterWhisperSTT(
+        settings.stt_model,
+        settings.stt_device,
+        settings.stt_compute_type,
+    )
     files = FileTools(settings.files_dir)
-    server = create_server(Assistant(provider, files), provider, files, settings.port)
+    server = create_server(Assistant(provider, files), speech, files, settings.port)
     print(f"Jarvis: http://127.0.0.1:{settings.port}  |  Ordner: {settings.files_dir}")
+    print(f"Lokale Spracherkennung: faster-whisper ({settings.stt_model}, {settings.stt_device})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
