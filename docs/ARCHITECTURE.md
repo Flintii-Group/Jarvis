@@ -1,103 +1,66 @@
 # Jarvis Architecture
 
-**Status:** Initial proposal. Not all technology choices are decided.
-**Rule:** This document becomes authoritative only after the project owner approves the relevant decisions.
+**Status:** Version 0.1 foundation implemented. Further architecture remains incremental.
 
 ## 1. Product goal
 
-Jarvis is a modular personal AI assistant. It should provide one coherent interface to conversational AI, useful tools, memory, and task-oriented agents while preferring local execution where practical.
+Jarvis is a modular personal AI assistant. It provides one coherent interface to conversational AI, useful tools, memory, and task-oriented agents while preferring local execution where practical.
 
-The system must remain understandable and maintainable. Modularity is a means to isolate responsibilities and allow replacement, not an excuse to create dozens of tiny services.
+## 2. Current technology decisions
 
-## 2. Architectural principles
+- **Language:** Python 3.11+
+- **Initial interface:** terminal CLI
+- **Initial model runtime:** Ollama
+- **Dependencies:** Python standard library only at runtime
+- **Tests:** Python `unittest`
+- **Packaging:** `pyproject.toml`, editable installation supported
 
-1. **Local-first, not local-only:** prefer local models and local storage when they meet the requirements; allow explicitly configured external providers.
-2. **Provider independence:** application logic must not depend directly on one model vendor or runtime.
-3. **Explicit boundaries:** core orchestration, agents, providers, memory, tools, and interface have separate responsibilities.
-4. **Permission-aware tools:** tools declare what they can access and do. Sensitive or destructive actions require explicit authorization.
-5. **Observable execution:** requests, tool calls, errors, and agent handoffs should be traceable without logging secrets or unnecessary personal data.
-6. **Testability:** components should be testable independently, with provider and tool interfaces that can be mocked.
-7. **Incremental delivery:** build a small working vertical slice before adding complex agent coordination.
+These choices define the first working slice, not an irreversible limit on future interfaces or providers.
 
-## 3. Logical components
+## 3. Current implementation (v0.1)
+
+- `src/jarvis/cli.py`: terminal conversation loop and in-memory message history.
+- `src/jarvis/config.py`: validated environment-based configuration.
+- `src/jarvis/providers/ollama.py`: HTTP adapter for Ollama's chat API.
+- `tests/`: initial configuration and provider tests.
+
+The CLI supports `/exit` and `/reset`. Conversation history is held in process memory only and is discarded when the application exits.
+
+## 4. Planned logical components
 
 ### Core
-Owns application lifecycle, request routing, orchestration, shared types, configuration loading, and error handling. It coordinates components but should not contain provider-specific or UI-specific implementation details.
+Owns application lifecycle, request routing, orchestration, shared types, configuration loading, and error handling.
 
 ### Agents
-Contains task-focused agents with narrow responsibilities. Each agent has a defined input, output, tool permissions, and success criteria. Agent-to-agent delegation must be explicit, bounded, and observable. Do not create autonomous loops without limits.
+Task-focused agents with narrow responsibilities, defined inputs/outputs, tool permissions, and success criteria. Delegation must be explicit, bounded, and observable.
 
 ### Model providers
-Provides a common interface for model runtimes and services. Candidate integrations may include local runtimes and external APIs, but no provider is mandatory until requirements and cost/privacy trade-offs are reviewed.
+A common interface for local model runtimes and external services. Provider-specific details must remain behind adapters.
 
 ### Memory
-Separates short-lived conversation context from persistent user-approved memory and application knowledge. Define retention, deletion, data location, and access rules before implementing persistent personal memory. Never store secrets as memory.
+Separates short-lived conversation context from persistent, user-approved memory. Define retention, deletion, and data-location rules before persistent personal memory is implemented.
 
 ### Tools
-Contains integrations and callable capabilities. Each tool must document its purpose, input/output contract, required permissions, side effects, and failure modes. Read-only operations should be distinguishable from writes and destructive actions.
+Callable capabilities with documented inputs, outputs, permissions, side effects, and failure modes. Destructive actions require explicit authorization.
 
 ### Interface
-Provides the user-facing interaction layer. Keep presentation logic separate from orchestration and business rules. The first interface is an open decision.
+User-facing interaction layer. Presentation logic stays separate from orchestration and business rules.
 
-### Configuration
-Holds validated configuration schemas and safe defaults. Secrets are supplied at runtime through environment variables or an appropriate secret store, never committed.
+## 5. Principles
 
-### Tests
-Contains unit, integration, and end-to-end tests. Tests should verify behavior and permission boundaries, not implementation details unnecessarily.
+1. **Local-first:** prefer local models and local data processing when practical.
+2. **Provider independence:** application logic should not depend directly on one model vendor.
+3. **Permission-aware tools:** tools declare what they can access and do.
+4. **Observable execution:** errors and tool calls should be traceable without logging secrets.
+5. **Testability:** components should be independently testable.
+6. **Incremental delivery:** build a working vertical slice before complex agent coordination.
 
-## 4. Proposed repository layout
+## 6. Next milestone
 
-```text
-Jarvis/
-├── AGENTS.md
-├── README.md
-├── .gitignore
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── ROADMAP.md
-│   └── WORKFLOW.md
-├── core/
-├── agents/
-├── providers/
-├── memory/
-├── tools/
-├── interface/
-├── config/
-└── tests/
-```
+- Add a provider interface and a second provider only when required.
+- Add structured logging and stronger integration tests.
+- Define tool permissions before adding tools.
+- Decide persistent-memory requirements before implementing storage.
+- Select the target GUI only after the CLI baseline is validated.
 
-This is a logical starting layout, not a requirement to keep empty directories forever. The implementation language and framework remain undecided.
-
-## 5. Initial end-to-end flow
-
-1. The interface receives a user request.
-2. Core validates the request and creates a bounded execution context.
-3. Core selects a model provider and, if needed, a specific agent.
-4. The agent requests tools through declared interfaces and permission checks.
-5. Tool results are returned in a structured form.
-6. Core assembles the response and returns it to the interface.
-7. Memory is updated only according to explicit retention and consent rules.
-
-## 6. Decisions still required
-
-Do not silently decide these:
-- Primary language and runtime.
-- Desktop, web, terminal, or multi-interface first release.
-- Local model runtime and supported provider interface.
-- External model providers and spending limits.
-- Memory storage technology, retention, and deletion behavior.
-- Agent execution model and concurrency limits.
-- Authentication and local permission model.
-- Packaging, installation, and update strategy.
-
-## 7. First milestone
-
-Build a minimal vertical slice only after the decisions above are narrowed:
-- Start the application.
-- Accept one user message.
-- Send it through one provider adapter.
-- Return a response.
-- Handle provider errors and missing configuration clearly.
-- Include automated tests and setup documentation.
-
-Do not implement multi-agent orchestration, long-term memory, or broad tool access before this baseline works.
+Do not implement autonomous agent loops or broad filesystem/shell access without bounded execution and explicit permission controls.
