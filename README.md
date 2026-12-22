@@ -1,28 +1,77 @@
 # Jarvis
 
-Jarvis ist ein modularer, möglichst lokal betriebener KI-Assistent. Ziel ist eine erweiterbare Anwendung mit einer zentralen Steuerung, austauschbaren Modellanbietern, spezialisierten Agenten, Werkzeugen, Gedächtnis und einer Benutzeroberfläche.
+Jarvis ist ein modularer, local-first KI-Assistent. Version 0.1 bietet eine Terminal-Oberfläche und verbindet sich mit einem lokal laufenden Ollama-Server.
 
-## Projektstatus
+## Voraussetzungen
 
-Das Repository befindet sich im Architektur- und Grundaufbau. Es gibt noch keinen festgelegten Technologie-Stack und keine produktive Implementierung. Entscheidungen dazu werden dokumentiert, bevor größere Implementierungen beginnen.
+- Python 3.11 oder neuer
+- [Ollama](https://ollama.com/) lokal installiert und gestartet
+- Ein in Ollama verfügbares Chat-Modell (Standardkonfiguration: `qwen3:8b`)
 
-## Leitprinzipien
+## Start unter Windows / PowerShell
 
-- **Local-first:** lokale Modelle und lokale Datenverarbeitung bevorzugen, sofern sinnvoll.
-- **Modular:** Kernlogik, Agenten, Modelle, Gedächtnis, Werkzeuge und Oberfläche sauber trennen.
-- **Austauschbar:** Modellanbieter und Komponenten über klar definierte Schnittstellen integrieren.
-- **Sicher:** Geheimnisse nicht ins Repository schreiben; Werkzeuge mit minimal nötigen Berechtigungen ausführen.
-- **Testbar:** neue Funktionen mit passenden Tests und nachvollziehbarer Dokumentation liefern.
-- **Wartbar:** kleine Änderungen, klare Verantwortlichkeiten und regelmäßige technische Bereinigung.
+Repository klonen und in den Projektordner wechseln:
 
-## Geplante Architektur
+```powershell
+git clone https://github.com/Flintii-Group/Jarvis.git
+cd Jarvis
+git checkout feature/first-working-version
+```
 
-Die verbindliche Architektur und offene Entscheidungen stehen in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Der Entwicklungsablauf steht in [docs/WORKFLOW.md](docs/WORKFLOW.md).
+Virtuelle Umgebung erstellen und aktivieren:
 
-## Zusammenarbeit mit OpenCode
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+```
 
-OpenCode übernimmt die Implementierung anhand klar abgegrenzter Aufgaben. Vor jeder Änderung soll es den vorhandenen Code prüfen; nach jeder Änderung soll es formatieren, linten, testen und ungenutzten oder veralteten Code bereinigen, ohne funktionierende Bereiche unnötig umzubauen. Die Regeln in [AGENTS.md](AGENTS.md) sind verbindlich.
+Ein Modell laden (falls noch nicht vorhanden):
 
-## Status
+```powershell
+ollama pull qwen3:8b
+```
 
-Noch nicht implementiert. Architektur- und Technologieentscheidungen werden schrittweise getroffen und festgehalten.
+Jarvis starten:
+
+```powershell
+jarvis
+```
+
+Alternativ ohne Installation des CLI-Befehls:
+
+```powershell
+python -m jarvis.cli
+```
+
+## Konfiguration
+
+Die Anwendung liest diese Umgebungsvariablen:
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama-Server |
+| `JARVIS_MODEL` | `qwen3:8b` | Modellname |
+| `JARVIS_TIMEOUT` | `120` | Anfrage-Timeout in Sekunden |
+
+Beispiel für die aktuelle PowerShell-Sitzung:
+
+```powershell
+$env:JARVIS_MODEL = "qwen3:8b"
+$env:OLLAMA_HOST = "http://localhost:11434"
+jarvis
+```
+
+Im Chat beendet `/exit` die Sitzung und `/reset` löscht den Gesprächskontext im Arbeitsspeicher. Es gibt noch kein dauerhaftes Gedächtnis.
+
+## Entwicklungschecks
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## Status und nächste Schritte
+
+Version 0.1 ist ein bewusst kleiner, funktionierender Start: Terminal-Chat, Ollama-Adapter, Konfiguration und erste Tests. Agenten, dauerhafte Memory-Funktion, Tools und grafische Oberfläche sind noch nicht implementiert.
+
+Die Architektur steht in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), die Roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) und die verbindlichen Agentenregeln in [AGENTS.md](AGENTS.md).
