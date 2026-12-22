@@ -1,0 +1,1 @@
+"""Modulare Jarvis-Promptkonfiguration."""
