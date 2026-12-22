@@ -1,54 +1,31 @@
 # Jarvis Voice Architecture
 
-**Status:** Approved implementation direction for the first local voice milestone; detailed runtime integration remains pending.
+**Status:** First local voice loop implemented; wake-word and remote clients remain future work.
 
-## Goal
+## Current local pipeline
 
-Provide voice interaction without depending on a per-minute hosted realtime API. Local processing is the default. This removes provider usage quotas and usage-based API charges from ordinary conversations, but does not make compute, power, hardware, or availability unlimited.
+1. Browser captures up to 30 seconds from the microphone after the user presses the button.
+2. The backend runs faster-whisper locally (German, default model `small`, CPU int8).
+3. The existing Python assistant sends the transcript to the local Ollama model.
+4. The browser uses a voice marked as local by the browser, if available, to read the response.
 
-## Runtime pipeline
-
-1. Browser or device captures microphone audio and sends it to the Jarvis backend on the user's trusted network.
-2. Local speech-to-text (STT) converts audio to text. Initial candidate: faster-whisper.
-3. The existing Python core assembles the conversation and modular system prompt.
-4. Ollama runs the selected local language model and returns the response.
-5. Local text-to-speech (TTS) generates speech. Initial candidate: Piper.
-6. The interface plays audio and supports stop/cancel. True full-duplex interruption and low-latency turn-taking are later milestones.
+The first faster-whisper model download requires internet access. Audio after installation is processed locally. The first transcription may take longer while the model is loaded into memory.
 
 ## Component boundaries
 
-- `SpeechToText`: audio bytes -> transcript, with language and timeout configuration.
-- `LanguageModelProvider`: existing chat/tool contract; Ollama remains the default local provider.
-- `TextToSpeech`: response text -> audio bytes.
-- `VoiceSession`: coordinates capture, transcription, response generation, playback, cancellation, and session state.
+- `FasterWhisperSTT`: audio bytes -> German transcript.
+- `LanguageModelProvider`: existing Ollama chat/tool contract.
+- Browser speech synthesis: local browser voice only; no Piper adapter yet.
+- `VoiceSession`: not yet implemented as a separate streaming/cancellation component.
 
-Speech components must be replaceable independently. Do not mix microphone/UI code into the assistant core.
+## Next milestones
 
-## Deployment targets
+1. Wake-word detection that runs locally while idle.
+2. Replace browser speech synthesis with a managed local Piper adapter.
+3. Voice session state, cancellation and interruption.
+4. Secure authenticated network access for Quest 3 and smartphones.
+5. Latency measurements and device compatibility tests.
 
-- **Desktop PC:** primary inference host. Run Ollama, STT, TTS, and the Python backend here.
-- **Meta Quest 3:** client only. Use its browser for microphone capture and audio playback; do not plan to run the full language model locally on the headset.
-- **Average smartphone:** client only. Use the browser or a thin app to connect to the PC/server. Local inference on a typical phone is not a baseline requirement.
-- **Remote access:** use a trusted VPN such as a private mesh network. Never expose Ollama's unauthenticated local port directly to the public internet. Add authentication, TLS, rate limits, and explicit network policy before public hosting.
+## Privacy and security
 
-## Quality compared with hosted realtime systems
-
-A local STT -> LLM -> TTS pipeline can provide strong answers, but it will not automatically match a hosted realtime model's natural interruption handling, streaming, prosody, latency, or multimodal conversation. Model quality depends on the selected local model and hardware. Keep the provider interface open so a cloud realtime provider can be added as an optional fallback, not a required dependency.
-
-## First implementation sequence
-
-1. Modular prompt loading and tests.
-2. Provider interfaces and health checks.
-3. Local STT adapter and short audio upload endpoint.
-4. Local TTS adapter and streaming/playback endpoint.
-5. Voice session state, cancellation, and browser controls.
-6. Latency measurements and device compatibility tests.
-7. Optional wake-word detection only after privacy and false-trigger behavior are reviewed.
-
-## Explicit non-goals for the first voice milestone
-
-- Always-on microphone or wake-word listener.
-- Cloud-hosted mandatory inference.
-- Supabase or cloud memory before local memory requirements are defined.
-- Direct public exposure of the Ollama API.
-- Claiming feature parity with OpenAI Realtime before measured tests.
+The current web server binds to `127.0.0.1` only. Do not expose Ollama or the Jarvis server directly to the public internet. A wake-word detector must process microphone audio locally; it should not upload idle audio or invoke the LLM before the wake phrase.
