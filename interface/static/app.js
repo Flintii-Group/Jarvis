@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const RATE = 16000;
-const MAX_SECONDS = 30; // Audio-Grenze von Gemma 4
+const MAX_SECONDS = 30;
 let recorder = null;
 
 function add(kind, text) {
@@ -29,7 +29,7 @@ async function loadFiles() {
   $("files").textContent = data.files;
 }
 
-// Nur lokale Stimmen, damit kein Text an Online-Dienste geht.
+// Nur Browser-Stimmen, die ausdrücklich als lokal markiert sind.
 function speak(text) {
   const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith("de"));
   if (!$("speak").checked || !voice) return;
@@ -82,7 +82,7 @@ async function toWav(blob) {
 }
 
 async function transcribe(chunks) {
-  busy("Hört zu …");
+  busy("Lokale Spracherkennung …");
   let text = "";
   try {
     ({ text } = await post("/api/transcribe", await toWav(new Blob(chunks))));
@@ -135,5 +135,5 @@ $("reset").onclick = async () => {
   $("actions").replaceChildren();
 };
 
-speechSynthesis.getVoices(); // Stimmenliste früh laden
+speechSynthesis.getVoices();
 loadFiles();

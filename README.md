@@ -1,19 +1,27 @@
 # Jarvis
 
-Jarvis ist ein modularer, möglichst lokal betriebener KI-Assistent. Ziel ist eine erweiterbare Anwendung mit einer zentralen Steuerung, austauschbaren Modellanbietern, spezialisierten Agenten, Werkzeugen, Gedächtnis und einer Benutzeroberfläche.
+Jarvis ist ein modularer, lokal betriebener KI-Assistent. Die aktuelle Testversion verbindet lokale Spracherkennung (faster-whisper), Ollama als Sprachmodell und lokale Browser-Sprachausgabe.
 
-## Projektstatus
+## Schnellstart unter Windows
 
-Basisversion: Web-Dashboard mit Text- und Spracheingabe, lokalem Modell (Gemma 4 E2B über Ollama) und Datei-Werkzeugen.
+1. Python 3.10+ und [Ollama](https://ollama.com/download) installieren.
+2. Ollama starten und das Modell laden: `ollama pull gemma4:e2b`
+3. Im Projektordner PowerShell öffnen und einmalig ausführen: `./setup.ps1`
+4. Jarvis starten: `./start.ps1`
+5. `http://127.0.0.1:8765` öffnen und auf **Sprechen** klicken. Beim ersten Sprachaufruf lädt faster-whisper das STT-Modell `small`; das benötigt Internet und kann einige Minuten dauern. Danach läuft die Erkennung lokal.
 
-## Start
+Wenn PowerShell die Skriptausführung blockiert, einmalig für das aktuelle Terminal: `Set-ExecutionPolicy -Scope Process Bypass`, danach das Skript erneut starten.
 
-1. [Ollama](https://ollama.com/download) (aktuelle Version) und Python 3.10+ installieren.
-2. Modell laden (ca. 7 GB): `ollama pull gemma4:e2b`
-3. Im Projektordner: `python -m interface.server`
-4. <http://127.0.0.1:8765> öffnen.
+## Was bereits lokal läuft
 
-Eigene Dateien in den Ordner `JarvisDateien` im Benutzerverzeichnis legen. Keine weiteren Python-Pakete nötig.
+- **Spracheingabe:** faster-whisper, Modell `small`, Deutsch, CPU-int8 als kompatibler Standard.
+- **Antworten:** Ollama mit dem lokal installierten Modell `gemma4:e2b`.
+- **Sprachausgabe:** lokale deutsche Browser-Stimme, sofern das Betriebssystem eine solche bereitstellt. Der Schalter „Antworten vorlesen“ steuert sie.
+- **Textchat:** weiterhin direkt im Dashboard möglich.
+
+Die erste Version arbeitet noch per Tastendruck und in Gesprächsrunden. Ein Wake-Word wie „Hey Jarvis“, das im Hintergrund lokal wartet, ist noch nicht eingebaut. Quest 3 und Smartphone sind ebenfalls noch keine verbundenen Clients.
+
+## Konfiguration
 
 | Variable | Standard |
 |---|---|
@@ -21,30 +29,16 @@ Eigene Dateien in den Ordner `JarvisDateien` im Benutzerverzeichnis legen. Keine
 | `JARVIS_MODEL` | `gemma4:e2b` |
 | `JARVIS_OLLAMA_URL` | `http://127.0.0.1:11434` |
 | `JARVIS_PORT` | `8765` |
+| `JARVIS_STT_MODEL` | `small` |
+| `JARVIS_STT_DEVICE` | `cpu` |
+| `JARVIS_STT_COMPUTE_TYPE` | `int8` |
 
-Tests: `python -m unittest`
+Für die erste Installation ist CPU-int8 gewählt, damit die Spracherkennung ohne CUDA-Sonderinstallation funktioniert. Das STT-Modell kann mit `JARVIS_STT_MODEL=base` kleiner und schneller oder mit `medium` größer und langsamer gewählt werden.
 
-## Grenzen
+## Tests
 
-- Sprache: Knopf drücken, sprechen (max. 30 s), stoppen. Kein Aktivierungswort.
-- Vorlesen nur, wenn der Browser eine lokale deutsche Stimme anbietet.
-- Lesen: nur Textdateien, max. 6000 Zeichen. Kein PDF oder Word.
-- Öffnen: nur Dokumente und Medien, keine Programme.
-- Gespräch nur im Arbeitsspeicher.
+`python -m unittest`
 
-## Leitprinzipien
+## Sicherheit und Grenzen
 
-- **Local-first:** lokale Modelle und lokale Datenverarbeitung bevorzugen, sofern sinnvoll.
-- **Modular:** Kernlogik, Agenten, Modelle, Gedächtnis, Werkzeuge und Oberfläche sauber trennen.
-- **Austauschbar:** Modellanbieter und Komponenten über klar definierte Schnittstellen integrieren.
-- **Sicher:** Geheimnisse nicht ins Repository schreiben; Werkzeuge mit minimal nötigen Berechtigungen ausführen.
-- **Testbar:** neue Funktionen mit passenden Tests und nachvollziehbarer Dokumentation liefern.
-- **Wartbar:** kleine Änderungen, klare Verantwortlichkeiten und regelmäßige technische Bereinigung.
-
-## Geplante Architektur
-
-Die verbindliche Architektur und offene Entscheidungen stehen in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Der Entwicklungsablauf steht in [docs/WORKFLOW.md](docs/WORKFLOW.md).
-
-## Zusammenarbeit mit OpenCode
-
-OpenCode übernimmt die Implementierung anhand klar abgegrenzter Aufgaben. Vor jeder Änderung soll es den vorhandenen Code prüfen; nach jeder Änderung soll es formatieren, linten, testen und ungenutzten oder veralteten Code bereinigen, ohne funktionierende Bereiche unnötig umzubauen. Die Regeln in [AGENTS.md](AGENTS.md) sind verbindlich.
+Jarvis bindet den Webserver weiterhin nur an `127.0.0.1`. Ollama darf nicht öffentlich erreichbar gemacht werden. Spracheingaben werden lokal verarbeitet; das Herunterladen des STT-Modells beim ersten Start ist die einzige notwendige externe Modellübertragung. Lokale Inferenz vermeidet API-Minutenkosten, ist aber von Hardware und dem laufenden PC abhängig.

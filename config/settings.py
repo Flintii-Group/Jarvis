@@ -11,6 +11,9 @@ class Settings:
     model: str
     files_dir: Path
     port: int
+    stt_model: str
+    stt_device: str
+    stt_compute_type: str
 
 
 def load_settings() -> Settings:
@@ -22,4 +25,7 @@ def load_settings() -> Settings:
         model=os.environ.get("JARVIS_MODEL", "gemma4:e2b"),
         files_dir=files_dir,
         port=int(os.environ.get("JARVIS_PORT", "8765")),
+        stt_model=os.environ.get("JARVIS_STT_MODEL", "small"),
+        stt_device=os.environ.get("JARVIS_STT_DEVICE", "cpu"),
+        stt_compute_type=os.environ.get("JARVIS_STT_COMPUTE_TYPE", "int8"),
     )
